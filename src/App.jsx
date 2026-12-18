@@ -30,6 +30,39 @@ const handleChange = (e) => {
     [name]: files ? files[0] : value
   }));
 };
+const getCurrentLocation = () => {
+  if (!navigator.geolocation) {
+    alert("Geolocation is not supported by your browser.");
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      const latitude = position.coords.latitude;
+      const longitude = position.coords.longitude;
+
+      fetch(
+  `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`
+)
+  .then((response) => response.json())
+  .then((data) => {
+    setFormData((prev) => ({
+      ...prev,
+      location: data.display_name || `${latitude}, ${longitude}`
+    }));
+  })
+  .catch(() => {
+    setFormData((prev) => ({
+      ...prev,
+      location: `${latitude}, ${longitude}`
+    }));
+  });
+    },
+    () => {
+      alert("Unable to detect location. Please allow location access.");
+    }
+  );
+};
 const handleSubmit = async (e) => {
   e.preventDefault();
 
@@ -153,6 +186,22 @@ if (showDashboard) {
         </div>
 
       </section>
+      <section style={{ textAlign: "center", padding: "20px" }}>
+  <a
+    href="tel:112"
+    className="submit-btn"
+    style={{
+      backgroundColor: "#dc2626",
+      color: "white",
+      textDecoration: "none",
+      padding: "12px 25px",
+      display: "inline-block",
+      borderRadius: "8px"
+    }}
+  >
+    🚨 Emergency Help – Call 112
+  </a>
+</section>
 
 
       {/* FEATURES SECTION */}
@@ -305,6 +354,13 @@ if (showDashboard) {
         required
       />
     </div>
+    <button
+  type="button"
+  onClick={getCurrentLocation}
+  className="submit-btn"
+>
+  📍 Use My Current Location
+</button>
 
     <div className="form-group">
       <label>Description *</label>
