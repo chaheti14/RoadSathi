@@ -1,4 +1,6 @@
 import './App.css';
+import LiveMap from "./LiveMap";
+import "leaflet/dist/leaflet.css";
 import AdminDashboard from './AdminDashboard';
 
 import { useState } from 'react';
@@ -20,7 +22,9 @@ const [formData, setFormData] = useState({
   hazardType: '',
   location: '',
   description: '',
-  image: null
+  image: null,
+  latitude: null,
+longitude: null,
 });
 const handleChange = (e) => {
   const { name, value, files } = e.target;
@@ -32,34 +36,40 @@ const handleChange = (e) => {
 };
 const getCurrentLocation = () => {
   if (!navigator.geolocation) {
-    alert("Geolocation is not supported by your browser.");
+    alert("Geolocation is not supported.");
     return;
   }
 
   navigator.geolocation.getCurrentPosition(
-    (position) => {
+    async (position) => {
       const latitude = position.coords.latitude;
       const longitude = position.coords.longitude;
 
-      fetch(
-  `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`
-)
-  .then((response) => response.json())
-  .then((data) => {
-    setFormData((prev) => ({
-      ...prev,
-      location: data.display_name || `${latitude}, ${longitude}`
-    }));
-  })
-  .catch(() => {
-    setFormData((prev) => ({
-      ...prev,
-      location: `${latitude}, ${longitude}`
-    }));
-  });
+      try {
+        const response = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}`
+        );
+
+        const data = await response.json();
+
+        setFormData((prev) => ({
+          ...prev,
+          location: data.display_name || `${latitude}, ${longitude}`,
+          latitude: latitude,
+          longitude: longitude
+        }));
+
+      } catch (error) {
+        setFormData((prev) => ({
+          ...prev,
+          location: `${latitude}, ${longitude}`,
+          latitude: latitude,
+          longitude: longitude
+        }));
+      }
     },
     () => {
-      alert("Unable to detect location. Please allow location access.");
+      alert("Unable to detect location. Allow location access.");
     }
   );
 };
@@ -80,8 +90,11 @@ const handleSubmit = async (e) => {
       location: formData.location,
       description: formData.description,
       imageName: formData.image ? formData.image.name : '',
+      latitude: formData.latitude,
+      longitude: formData.longitude,
       status: 'Pending',
       createdAt: serverTimestamp()
+      
     });
 
     alert('Road hazard reported successfully!');
@@ -301,7 +314,7 @@ if (showDashboard) {
         </div>
       </section>
 
-
+      <LiveMap />
       {/* CALL TO ACTION */}
      {/* REPORT HAZARD SECTION */}
 
